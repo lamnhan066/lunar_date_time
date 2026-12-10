@@ -19,8 +19,8 @@ mixin CheckDateMixin<D extends BaseDateTime> on BaseEvent<D> {
   bool _checkDaily(D dateToCheck) {
     if (!_isValidDateInRange(dateToCheck)) return false;
 
-    final diff = dateToCheck.toDateTime().difference(date.toDateTime()).inDays;
-    return diff % repeat.every == 0;
+    final diff = _calendarDayDiff(dateToCheck);
+    return diff >= 0 && diff % repeat.every == 0;
   }
 
   bool _checkWeekly(D dateToCheck) {
@@ -30,7 +30,9 @@ mixin CheckDateMixin<D extends BaseDateTime> on BaseEvent<D> {
     final check = dateToCheck.toDateTime();
 
     if (start.weekday == check.weekday) {
-      final weeksDiff = check.difference(start).inDays ~/ 7;
+      final diff = _calendarDayDiff(dateToCheck);
+      if (diff < 0) return false;
+      final weeksDiff = diff ~/ 7;
       return weeksDiff % repeat.every == 0;
     }
 
@@ -94,6 +96,15 @@ mixin CheckDateMixin<D extends BaseDateTime> on BaseEvent<D> {
     }
 
     return false;
+  }
+
+  /// Calendar-day difference between [dateToCheck] and the start date,
+  /// ignoring time-of-day on both sides so a non-midnight start time
+  /// cannot truncate the interval by one day.
+  int _calendarDayDiff(D dateToCheck) {
+    final start = Utc7.dateOnly(date.toDateTime());
+    final check = Utc7.dateOnly(dateToCheck.toDateTime());
+    return check.difference(start).inDays;
   }
 
   bool _isValidDateInRange(D check) {
